@@ -64,7 +64,6 @@ function toggleInput(prefix) {
   const textInput = document.getElementById(`${prefix}-text`);
   if (select.value === '__other__') {
     textInput.style.display = 'block';
-    textInput.focus();
   } else {
     textInput.style.display = 'none';
     textInput.value = '';

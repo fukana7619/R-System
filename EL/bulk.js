@@ -99,15 +99,14 @@ function configureDropdown(row, prefix, options) {
   });
 
   select.value = options[0] || "__other__";
-  const updateCustomInput = (shouldFocus = false) => {
+  const updateCustomInput = () => {
     const isCustom = select.value === "__other__";
     customInput.style.display = isCustom ? "block" : "none";
     customInput.required = prefix === "usage" && isCustom;
     if (!isCustom) customInput.value = "";
-    if (shouldFocus && isCustom) customInput.focus();
   };
 
-  select.addEventListener("change", () => updateCustomInput(true));
+  select.addEventListener("change", updateCustomInput);
   updateCustomInput();
 }
 
