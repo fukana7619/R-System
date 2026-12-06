@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>一括入力 - 収支簿</title>
+    <link rel="stylesheet" href="index.css" />
+    <script src="bulk.js" defer></script>
+    <style>
+      .bulk-layout {
+        display: block;
+        max-width: 1000px;
+      }
+
+      .entry-list {
+        display: grid;
+        gap: 12px;
+      }
+
+      .entry-row {
+        min-width: 0;
+        padding: 16px;
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        background: #fff;
+      }
+
+      .entry-row-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+        font-weight: bold;
+      }
+
+      .entry-fields {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0 16px;
+      }
+
+      .entry-row .form-group {
+        margin-bottom: 12px;
+      }
+
+      .entry-row .remove-entry-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      .bulk-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        margin-top: 16px;
+      }
+
+      .bulk-actions .submit-btn {
+        width: auto;
+        padding: 10px 24px;
+      }
+
+      .bulk-note {
+        color: #64748b;
+        font-size: 0.9rem;
+      }
+
+      @media (max-width: 600px) {
+        .entry-fields {
+          grid-template-columns: 1fr;
+        }
+
+        .bulk-actions .submit-btn {
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <h1>収支の一括入力</h1>
+      <div class="header-right">
+        <a href="index.html" class="refresh-btn" style="text-decoration: none">
+          ← 収支簿に戻る
+        </a>
+      </div>
+    </div>
+
+    <main class="main-layout bulk-layout">
+      <section class="card">
+        <h3>送信する記録</h3>
+        <p class="bulk-note">
+          複数の記録を入力し、最後に一度だけ送信できます。画面上の行数制限はありませんが、GASのリクエスト上限は適用されます。
+        </p>
+
+        <form id="bulk-form">
+          <div id="entry-list" class="entry-list"></div>
+
+          <div class="bulk-actions">
+            <button type="button" id="add-entry-btn" class="action-btn edit-btn">
+              ＋ 行を追加
+            </button>
+            <span id="entry-count" class="bulk-note"></span>
+            <button type="submit" id="submit-btn" class="submit-btn">
+              まとめて送信
+            </button>
+          </div>
+        </form>
+
+        <div id="status" role="status" aria-live="polite"></div>
+      </section>
+    </main>
+
+    <template id="entry-template">
+      <fieldset class="entry-row">
+        <div class="entry-row-header">
+          <span>記録 <span class="entry-number"></span></span>
+          <button type="button" class="action-btn delete-btn remove-entry-btn">
+            この行を削除
+          </button>
+        </div>
+
+        <div class="entry-fields">
+          <div class="form-group">
+            <label>日付</label>
+            <input type="date" class="entry-date" required />
+          </div>
+
+          <div class="form-group">
+            <label>収入（円）</label>
+            <input type="number" class="entry-income" min="0" step="1" placeholder="0" />
+          </div>
+
+          <div class="form-group">
+            <label>支出（円）</label>
+            <input type="number" class="entry-expense" min="0" step="1" placeholder="0" />
+          </div>
+
+          <div class="form-group">
+            <label>用途</label>
+            <input type="text" class="entry-usage" required />
+          </div>
+
+          <div class="form-group">
+            <label>内容（詳細）</label>
+            <input type="text" class="entry-content" />
+          </div>
+        </div>
+      </fieldset>
+    </template>
+
+    <div id="loading-overlay" class="loading-overlay" style="display: none">
+      <div class="spinner"></div>
+    </div>
+  </body>
+</html>
