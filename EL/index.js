@@ -42,7 +42,7 @@ window.onload = async function() {
   if (localCache) {
     // キャッシュがあるなら画面を組み立てて裏で静かに同期
     cachedData = JSON.parse(localCache);
-    updateDashboardAndTable();
+    updateDashboardAndTable(true);
     await fetchDataAndCalculate(false, false); 
   } else {
     // キャッシュがないならスピナーを回して取得待機
@@ -136,7 +136,7 @@ async function fetchDataAndCalculate(showNotification = false, useSpinner = true
     cachedData = lines.map(line => line.split(','));
     localStorage.setItem(`cache_${userId}`, JSON.stringify(cachedData));
 
-    updateDashboardAndTable();
+    updateDashboardAndTable(true);
 
     if (showNotification) {
       statusDiv.className = 'success';
@@ -210,7 +210,7 @@ function buildDynamicSelect(prefix, columnIndex, allRecords) {
   select.dataset.initialized = 'true';
 }
 
-function updateDashboardAndTable() {
+function updateDashboardAndTable(rebuildSelects = false) {
   let totalIncome = 0, totalExpense = 0, thisMonthIncome = 0, thisMonthExpense = 0;
   const now = new Date(), currentYear = now.getFullYear(), currentMonth = now.getMonth() + 1; 
 
@@ -262,8 +262,10 @@ function updateDashboardAndTable() {
     }
   }
 
-  buildDynamicSelect('usage', 4, allRecords);
-  buildDynamicSelect('content', 5, allRecords);
+  if (rebuildSelects) {
+    buildDynamicSelect('usage', 4, allRecords);
+    buildDynamicSelect('content', 5, allRecords);
+  }
 
   allRecords.sort((a, b) => b.date.localeCompare(a.date));
 
@@ -400,7 +402,7 @@ function cancelEdit() {
   document.getElementById('form-title').innerText = '収支の入力';
   document.getElementById('submit-button').innerText = '記録する';
   document.getElementById('cancel-button').style.display = 'none';
-  updateDashboardAndTable();
+  updateDashboardAndTable(true);
 }
 
 async function syncLocalDbToSpreadsheet() {
@@ -423,7 +425,7 @@ async function deleteRecord(index) {
     cachedData.splice(index, 1);
     await syncLocalDbToSpreadsheet();
     localStorage.setItem(`cache_${userId}`, JSON.stringify(cachedData));
-    updateDashboardAndTable();
+    updateDashboardAndTable(true);
     statusDiv.className = 'success'; statusDiv.innerText = '削除が完了しました。';
     setTimeout(() => { statusDiv.innerText = ''; }, 2000);
   } catch (err) {
@@ -475,7 +477,7 @@ async function addRecord() {
           document.getElementById(`${p}-text`).value = '';
         });
         
-        updateDashboardAndTable();
+        updateDashboardAndTable(true);
         setTimeout(() => { statusDiv.innerText = ''; }, 2000);
       } else {
         statusDiv.className = 'error'; statusDiv.innerText = `記録に失敗しました: ${result}`;
