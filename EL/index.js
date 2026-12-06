@@ -64,6 +64,7 @@ function toggleInput(prefix) {
   const textInput = document.getElementById(`${prefix}-text`);
   if (select.value === '__other__') {
     textInput.style.display = 'block';
+    textInput.focus();
   } else {
     textInput.style.display = 'none';
     textInput.value = '';
@@ -160,6 +161,7 @@ function buildDynamicSelect(prefix, columnIndex, allRecords) {
   const select = document.getElementById(`${prefix}-select`);
   const textInput = document.getElementById(`${prefix}-text`);
   const currentValue = select.value;
+  const isFirstBuild = select.dataset.initialized !== 'true';
 
   const counts = {};
   allRecords.forEach(r => {
@@ -179,7 +181,11 @@ function buildDynamicSelect(prefix, columnIndex, allRecords) {
     select.appendChild(optionEl);
   });
 
-  if (editIndex === -1 && (!currentValue || currentValue === '__other__' && textInput.value === '')) {
+  if (
+    editIndex === -1 &&
+    (!currentValue ||
+      (isFirstBuild && currentValue === '__other__' && textInput.value === ''))
+  ) {
     if (sortedOptions.length > 0) {
       select.value = sortedOptions[0];
       textInput.style.display = 'none';
@@ -198,8 +204,10 @@ function buildDynamicSelect(prefix, columnIndex, allRecords) {
       textInput.value = currentValue;
     }
   } else {
+    select.value = '__other__';
     textInput.style.display = 'block';
   }
+  select.dataset.initialized = 'true';
 }
 
 function updateDashboardAndTable() {
