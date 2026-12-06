@@ -42,7 +42,7 @@ window.onload = async function() {
   if (localCache) {
     // キャッシュがあるなら画面を組み立てて裏で静かに同期
     cachedData = JSON.parse(localCache);
-    updateDashboardAndTable(true);
+    updateDashboardAndTable();
     await fetchDataAndCalculate(false, false); 
   } else {
     // キャッシュがないならスピナーを回して取得待機
@@ -76,7 +76,7 @@ let resizeTimer;
 window.addEventListener('resize', () => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => {
-    updateDashboardAndTable(false);
+    updateDashboardAndTable();
   }, 100); 
 });
 
@@ -136,7 +136,7 @@ async function fetchDataAndCalculate(showNotification = false, useSpinner = true
     cachedData = lines.map(line => line.split(','));
     localStorage.setItem(`cache_${userId}`, JSON.stringify(cachedData));
 
-    updateDashboardAndTable(true);
+    updateDashboardAndTable();
 
     if (showNotification) {
       statusDiv.className = 'success';
@@ -203,34 +203,7 @@ function buildDynamicSelect(prefix, columnIndex, allRecords) {
   }
 }
 
-function buildWalletFilter(allRecords) {
-  const filterSelect = document.getElementById('wallet-filter');
-  const currentValue = filterSelect.value;
-
-  const uniqueWallets = [];
-  for (let i = allRecords.length - 1; i >= 0; i--) {
-    const wallet = allRecords[i].origin;
-    if (wallet && wallet.trim() !== '' && !uniqueWallets.includes(wallet)) {
-      uniqueWallets.push(wallet);
-    }
-  }
-
-  filterSelect.innerHTML = '<option value="__all__">✨ 全体（全財産）</option>';
-  uniqueWallets.forEach(w => {
-    const opt = document.createElement('option');
-    opt.value = w;
-    opt.innerText = `👛 ${w}`;
-    filterSelect.appendChild(opt);
-  });
-
-  if (uniqueWallets.includes(currentValue)) {
-    filterSelect.value = currentValue;
-  } else {
-    filterSelect.value = '__all__';
-  }
-}
-
-function updateDashboardAndTable(shouldRebuildFilter = false) {
+function updateDashboardAndTable() {
   let totalIncome = 0, totalExpense = 0, thisMonthIncome = 0, thisMonthExpense = 0;
   const now = new Date(), currentYear = now.getFullYear(), currentMonth = now.getMonth() + 1; 
 
@@ -241,7 +214,6 @@ function updateDashboardAndTable(shouldRebuildFilter = false) {
     if (row.length < 4) continue;
 
     const dateStr = row[0];
-    const origin = row[1] || '';
     const income = parseInt(row[2]) || 0;
     const expense = parseInt(row[3]) || 0;
     const usage = row[4] || '';
@@ -249,37 +221,20 @@ function updateDashboardAndTable(shouldRebuildFilter = false) {
 
     if (!dateStr) continue;
 
-    allRecords.push({ originalIndex: i, date: dateStr, origin, income, expense, usage, content, rawRow: row });
+    allRecords.push({ originalIndex: i, date: dateStr, income, expense, usage, content, rawRow: row });
   }
 
-  if (shouldRebuildFilter) {
-    buildWalletFilter(allRecords);
-  }
-
-  const selectedWallet = document.getElementById('wallet-filter').value;
-
-  if (selectedWallet === '__all__') {
-    document.getElementById('balance-title').innerText = '現在の残高';
-    document.getElementById('monthly-title').innerText = '今月の収支合計';
-  } else {
-    document.getElementById('balance-title').innerText = `「${selectedWallet}」の残高`;
-    document.getElementById('monthly-title').innerText = `「${selectedWallet}」の今月収支`;
-  }
-
-  const filteredRecords = [];
+  document.getElementById('balance-title').innerText = '現在の残高';
+  document.getElementById('monthly-title').innerText = '今月の収支合計';
 
   allRecords.forEach(row => {
-    if (selectedWallet === '__all__' || row.origin === selectedWallet) {
-      totalIncome += row.income;
-      totalExpense += row.expense;
+    totalIncome += row.income;
+    totalExpense += row.expense;
 
-      const rowDate = new Date(row.date);
-      if (rowDate.getFullYear() === currentYear && (rowDate.getMonth() + 1) === currentMonth) {
-        thisMonthIncome += row.income;
-        thisMonthExpense += row.expense;
-      }
-
-      filteredRecords.push(row);
+    const rowDate = new Date(row.date);
+    if (rowDate.getFullYear() === currentYear && (rowDate.getMonth() + 1) === currentMonth) {
+      thisMonthIncome += row.income;
+      thisMonthExpense += row.expense;
     }
   });
 
@@ -300,25 +255,23 @@ function updateDashboardAndTable(shouldRebuildFilter = false) {
     }
   }
 
-  buildDynamicSelect('origin', 1, allRecords);
   buildDynamicSelect('usage', 4, allRecords);
   buildDynamicSelect('content', 5, allRecords);
 
-  filteredRecords.sort((a, b) => b.date.localeCompare(a.date));
+  allRecords.sort((a, b) => b.date.localeCompare(a.date));
 
   const tbody = document.querySelector('#history-table tbody');
   
   const drawTable = (limit) => {
     tbody.innerHTML = '';
-    const latestRecords = filteredRecords.slice(0, limit);
-    const olderRecords = filteredRecords.slice(limit);
+    const latestRecords = allRecords.slice(0, limit);
+    const olderRecords = allRecords.slice(limit);
 
     latestRecords.forEach(row => {
       const tr = document.createElement('tr');
       const displayDate = row.date.replace(' ', '<br>');
       tr.innerHTML = `
         <td style="font-size: 0.75rem; line-height: 1.2; color: #64748b;">${displayDate}</td>
-        <td style="font-weight:bold; color:#475569;">${row.origin}</td>
         <td class="income-text">${row.income > 0 ? row.income.toLocaleString() : ''}</td>
         <td class="expense-text">${row.expense > 0 ? row.expense.toLocaleString() : ''}</td>
         <td>
@@ -340,10 +293,11 @@ function updateDashboardAndTable(shouldRebuildFilter = false) {
       const tr = document.createElement('tr');
       tr.className = 'summary-row';
       tr.innerHTML = `
-        <td>-</td><td>-</td>
+        <td>-</td>
         <td class="income-text">${olderIncomeSum > 0 ? olderIncomeSum.toLocaleString() : ''}</td>
         <td class="expense-text">${olderExpenseSum > 0 ? olderExpenseSum.toLocaleString() : ''}</td>
-        <td>過去データの合算</td><td></td>
+        <td>過去データの合算</td>
+        <td></td>
       `;
       tbody.appendChild(tr);
     }
@@ -355,7 +309,7 @@ function updateDashboardAndTable(shouldRebuildFilter = false) {
     const rightCard = document.querySelector('.right-col .card');
 
     if (inputCard && rightCard) {
-      let testLimit = Math.min(filteredRecords.length, 25); 
+      let testLimit = Math.min(allRecords.length, 25);
       drawTable(testLimit);
 
       let leftBottom = inputCard.getBoundingClientRect().bottom;
@@ -371,7 +325,7 @@ function updateDashboardAndTable(shouldRebuildFilter = false) {
         rightBottomWithMargin = rightCard.getBoundingClientRect().bottom + marginBottom;
       }
     } else {
-      drawTable(5); 
+      drawTable(5);
     }
   } else {
     drawTable(5);
@@ -395,17 +349,6 @@ function startEdit(index) {
 
   document.getElementById('date').value = row[0].split(' ')[0];
   
-  const originSelect = document.getElementById('origin-select');
-  const originText = document.getElementById('origin-text');
-  if ([...originSelect.options].some(o => o.value === row[1])) {
-    originSelect.value = row[1];
-    originText.style.display = 'none';
-  } else {
-    originSelect.value = '__other__';
-    originText.style.display = 'block';
-    originText.value = row[1] || '';
-  }
-
   document.getElementById('income').value = row[2] || '';
   document.getElementById('expense').value = row[3] || '';
 
@@ -442,7 +385,7 @@ function cancelEdit() {
   document.getElementById('income').value = '';
   document.getElementById('expense').value = '';
   
-  ['origin', 'usage', 'content'].forEach(p => {
+  ['usage', 'content'].forEach(p => {
     document.getElementById(`${p}-select`).value = ''; 
     document.getElementById(`${p}-text`).value = '';
   });
@@ -473,7 +416,7 @@ async function deleteRecord(index) {
     cachedData.splice(index, 1);
     await syncLocalDbToSpreadsheet();
     localStorage.setItem(`cache_${userId}`, JSON.stringify(cachedData));
-    updateDashboardAndTable(true);
+    updateDashboardAndTable();
     statusDiv.className = 'success'; statusDiv.innerText = '削除が完了しました。';
     setTimeout(() => { statusDiv.innerText = ''; }, 2000);
   } catch (err) {
@@ -487,15 +430,14 @@ async function deleteRecord(index) {
 
 async function addRecord() {
   const dateInput = document.getElementById('date').value;
-  const origin = getInputValue('origin');
   const income = parseInt(document.getElementById('income').value) || 0;
   const expense = parseInt(document.getElementById('expense').value) || 0;
   const usage = getInputValue('usage');
   const content = getInputValue('content');
   const statusDiv = document.getElementById('status');
 
-  if (!dateInput || (!origin && !usage)) {
-    statusDiv.className = 'error'; statusDiv.innerText = '日付、決済手段、用途を入力してください。';
+  if (!dateInput || !usage) {
+    statusDiv.className = 'error'; statusDiv.innerText = '日付と用途を入力してください。';
     return;
   }
 
@@ -505,7 +447,7 @@ async function addRecord() {
 
   try {
     if (editIndex === -1) {
-      const csvRow = `${dateInput},${origin},${income},${expense},${usage},${content}`;
+      const csvRow = `${dateInput},,${income},${expense},${usage},${content}`;
       const response = await fetch(gasUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain' },
@@ -521,19 +463,19 @@ async function addRecord() {
         
         document.getElementById('income').value = '';
         document.getElementById('expense').value = '';
-        ['origin', 'usage', 'content'].forEach(p => {
+        ['usage', 'content'].forEach(p => {
           document.getElementById(`${p}-select`).value = '';
           document.getElementById(`${p}-text`).value = '';
         });
         
-        updateDashboardAndTable(true);
+        updateDashboardAndTable();
         setTimeout(() => { statusDiv.innerText = ''; }, 2000);
       } else {
         statusDiv.className = 'error'; statusDiv.innerText = `記録に失敗しました: ${result}`;
       }
     } else {
       const originalTime = cachedData[editIndex][0].split(' ')[1] || '12:00:00';
-      cachedData[editIndex] = [`${dateInput} ${originalTime}`, origin, String(income), String(expense), usage, content];
+      cachedData[editIndex] = [`${dateInput} ${originalTime}`, cachedData[editIndex][1] || '', String(income), String(expense), usage, content];
       await syncLocalDbToSpreadsheet();
       localStorage.setItem(`cache_${userId}`, JSON.stringify(cachedData));
       

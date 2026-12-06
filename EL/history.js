@@ -1,9 +1,9 @@
-const gasUrl = localStorage.getItem('gas_url');
-const userId = localStorage.getItem('user_id');
-const password = localStorage.getItem('user_password');
+const userId = localStorage.getItem('ra_user_id');
+const password = localStorage.getItem('ra_user_password');
 
-if (!gasUrl || !userId || !password) {
-  location.href = 'user.html';
+if (!userId || !password) {
+  const currentUrl = encodeURIComponent(window.location.href);
+  location.href = `../RA/RA-Login.html?backurl=${currentUrl}`;
 }
 
 let cachedData = []; 
@@ -69,24 +69,13 @@ function clearDateFilter() {
 
 // フィルター選択肢自動生成
 function buildFilterOptions() {
-  const origins = new Set();
   const usages = new Set();
 
   for (let i = 1; i < cachedData.length; i++) {
     const row = cachedData[i];
     if (row.length < 4) continue;
-    if (row[1]) origins.add(row[1].trim());
     if (row[4]) usages.add(row[4].trim());
   }
-
-  const originContainer = document.getElementById('origin-checkboxes');
-  originContainer.innerHTML = '';
-  origins.forEach(name => {
-    const label = document.createElement('label');
-    label.className = 'checkbox-item';
-    label.innerHTML = `<input type="checkbox" value="${name}" name="origin-check" checked> <span>${name}</span>`;
-    originContainer.appendChild(label);
-  });
 
   const usageContainer = document.getElementById('usage-checkboxes');
   usageContainer.innerHTML = '';
@@ -113,7 +102,6 @@ function applyFilters(isUserClick = false) {
     const endDateStr = document.getElementById('filter-end-date').value;
     const minAmount = parseInt(document.getElementById('filter-min-amount').value) || 0;
 
-    const checkedOrigins = Array.from(document.querySelectorAll('input[name="origin-check"]:checked')).map(el => el.value);
     const checkedUsages = Array.from(document.querySelectorAll('input[name="usage-check"]:checked')).map(el => el.value);
 
     globalFilteredRecords = [];
@@ -135,7 +123,6 @@ function applyFilters(isUserClick = false) {
       if (row.length < 4) continue;
 
       const dateStr = row[0];
-      const origin = row[1] || '';
       const income = parseInt(row[2]) || 0;
       const expense = parseInt(row[3]) || 0;
       const usage = row[4] || '';
@@ -148,7 +135,6 @@ function applyFilters(isUserClick = false) {
       const rowMonth = rowDate.getMonth() + 1;
       const monthKey = `${rowYear}-${String(rowMonth).padStart(2, '0')}`;
 
-      if (checkedOrigins.length > 0 && !checkedOrigins.includes(origin)) continue;
       if (checkedUsages.length > 0 && !checkedUsages.includes(usage)) continue;
 
       if (startDateStr && new Date(startDateStr) > rowDate) continue;
@@ -160,7 +146,7 @@ function applyFilters(isUserClick = false) {
 
       if (income < minAmount && expense < minAmount) continue;
 
-      globalFilteredRecords.push({ date: dateStr, origin, income, expense, usage, content });
+      globalFilteredRecords.push({ date: dateStr, income, expense, usage, content });
       totalIncome += income;
       totalExpense += expense;
 
@@ -228,7 +214,6 @@ function loadMoreRecords() {
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td style="font-size: 0.75rem; color: #64748b;">${row.date}</td>
-      <td style="font-weight:bold; color:#475569;">${row.origin}</td>
       <td class="income-text">${row.income > 0 ? row.income.toLocaleString() : ''}</td>
       <td class="expense-text">${row.expense > 0 ? row.expense.toLocaleString() : ''}</td>
       <td>

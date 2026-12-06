@@ -155,14 +155,6 @@ input, select {
 .user-filter-table td {
   vertical-align: middle !important;
 }
-.filter-select {
-  padding: 4px 8px;
-  font-size: 0.85rem;
-  width: auto;
-  display: inline-block;
-  border-color: var(--primary-color);
-}
-
 .input-row-table {
   width: 100%;
 }
