@@ -1,5 +1,5 @@
 const gasUrl =
-  "https://script.google.com/macros/s/AKfycbxYb_SOQDiw-k30HciJfRMQvIp66dhoddcJa7Rn7bipj_PTlS8K2UsHPJY3MhEiwMMAaA/exec";
+  "https://script.google.com/macros/s/AKfycbyWZa6krEjR0xkVhAs2z5GpxFtZp7dHicH0uRAWBNw2NUMeDk7uL5pdHi268qqAf3Ku7Q/exec";
 const userId = localStorage.getItem("ra_user_id");
 const password = localStorage.getItem("ra_user_password");
 
@@ -15,6 +15,47 @@ const submitButton = document.getElementById("submit-btn");
 const entryCount = document.getElementById("entry-count");
 const statusElement = document.getElementById("status");
 const loadingOverlay = document.getElementById("loading-overlay");
+const categoryOptions = loadCategoryOptions();
+
+function loadCategoryOptions() {
+  const cachedData = localStorage.getItem(`cache_${userId}`);
+  if (!cachedData) return { usage: [], content: [] };
+
+  let records;
+  try {
+    records = JSON.parse(cachedData);
+  } catch (error) {
+    console.error(error);
+    statusElement.className = "error";
+    statusElement.textContent =
+      "保存済みデータを読み込めません。プルダウン候補は使えませんが、自由入力はできます。";
+    return { usage: [], content: [] };
+  }
+
+  if (!Array.isArray(records)) {
+    statusElement.className = "error";
+    statusElement.textContent =
+      "保存済みデータの形式が正しくありません。プルダウン候補は使えませんが、自由入力はできます。";
+    return { usage: [], content: [] };
+  }
+
+  const getOptions = (columnIndex) => {
+    const counts = new Map();
+    records.slice(1).forEach((row) => {
+      if (!Array.isArray(row)) return;
+      const value = String(row[columnIndex] || "").trim();
+      if (value) counts.set(value, (counts.get(value) || 0) + 1);
+    });
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .map(([value]) => value);
+  };
+
+  return {
+    usage: getOptions(4),
+    content: getOptions(5),
+  };
+}
 
 function getToday() {
   const today = new Date();
@@ -30,18 +71,59 @@ function updateEntryNumbers() {
     row.querySelector(".entry-number").textContent = index + 1;
     row.querySelector(".remove-entry-btn").disabled = rows.length === 1;
     row.querySelectorAll(".form-group").forEach((group) => {
-      const input = group.querySelector("input");
+      const control = group.querySelector("select, input");
       const label = group.querySelector("label");
-      input.id = `entry-${index + 1}-${input.classList[0]}`;
-      label.htmlFor = input.id;
+      control.id = `entry-${index + 1}-${control.classList[0]}`;
+      label.htmlFor = control.id;
+      const customInput = group.querySelector(".entry-custom-input");
+      if (customInput) {
+        customInput.id = `entry-${index + 1}-${customInput.classList[0]}`;
+      }
     });
   });
+}
+
+function configureDropdown(row, prefix, options) {
+  const select = row.querySelector(`.entry-${prefix}-select`);
+  const customInput = row.querySelector(`.entry-${prefix}-custom`);
+  const otherOption = document.createElement("option");
+  otherOption.value = "__other__";
+  otherOption.textContent = "その他（自由入力）";
+  select.appendChild(otherOption);
+
+  options.forEach((value) => {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = value;
+    select.appendChild(option);
+  });
+
+  select.value = options[0] || "__other__";
+  const updateCustomInput = (shouldFocus = false) => {
+    const isCustom = select.value === "__other__";
+    customInput.style.display = isCustom ? "block" : "none";
+    customInput.required = prefix === "usage" && isCustom;
+    if (!isCustom) customInput.value = "";
+    if (shouldFocus && isCustom) customInput.focus();
+  };
+
+  select.addEventListener("change", () => updateCustomInput(true));
+  updateCustomInput();
+}
+
+function getDropdownValue(row, prefix) {
+  const select = row.querySelector(`.entry-${prefix}-select`);
+  const customInput = row.querySelector(`.entry-${prefix}-custom`);
+  const value = select.value === "__other__" ? customInput.value : select.value;
+  return value.trim().replace(/,/g, "，");
 }
 
 function addEntryRow() {
   const fragment = entryTemplate.content.cloneNode(true);
   const row = fragment.querySelector(".entry-row");
   row.querySelector(".entry-date").value = getToday();
+  configureDropdown(row, "usage", categoryOptions.usage);
+  configureDropdown(row, "content", categoryOptions.content);
   row.querySelector(".remove-entry-btn").addEventListener("click", () => {
     row.remove();
     updateEntryNumbers();
@@ -62,8 +144,8 @@ document.getElementById("bulk-form").addEventListener("submit", async (event) =>
     date: row.querySelector(".entry-date").value,
     income: Number(row.querySelector(".entry-income").value) || 0,
     expense: Number(row.querySelector(".entry-expense").value) || 0,
-    usage: row.querySelector(".entry-usage").value.trim().replace(/,/g, "，"),
-    content: row.querySelector(".entry-content").value.trim().replace(/,/g, "，"),
+    usage: getDropdownValue(row, "usage"),
+    content: getDropdownValue(row, "content"),
   }));
 
   if (rows.some((row) => !row.usage)) {

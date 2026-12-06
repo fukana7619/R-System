@@ -1,5 +1,5 @@
 // 💡 収支簿(EL)専用 GAS URL
-const gasUrl = "https://script.google.com/macros/s/AKfycbxYb_SOQDiw-k30HciJfRMQvIp66dhoddcJa7Rn7bipj_PTlS8K2UsHPJY3MhEiwMMAaA/exec";
+const gasUrl = "https://script.google.com/macros/s/AKfycbyWZa6krEjR0xkVhAs2z5GpxFtZp7dHicH0uRAWBNw2NUMeDk7uL5pdHi268qqAf3Ku7Q/exec";
 
 // 💡 RA (R-System Account) からログイン情報を取得
 const userId = localStorage.getItem('ra_user_id');

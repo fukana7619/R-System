@@ -43,6 +43,10 @@
         margin-bottom: 12px;
       }
 
+      .entry-custom-input {
+        margin-top: 6px;
+      }
+
       .entry-row .remove-entry-btn:disabled {
         opacity: 0.5;
         cursor: not-allowed;
@@ -91,7 +95,7 @@
       <section class="card">
         <h3>送信する記録</h3>
         <p class="bulk-note">
-          複数の記録を入力し、最後に一度だけ送信できます。画面上の行数制限はありませんが、GASのリクエスト上限は適用されます。
+          複数の記録を入力し、最後に一度だけ送信できます。画面上の行数制限はありませんが、GASのリクエスト上限は適用されます。プルダウン候補は保存済みデータから作られ、候補にない値は自由入力できます。
         </p>
 
         <form id="bulk-form">
@@ -139,12 +143,14 @@
 
           <div class="form-group">
             <label>用途</label>
-            <input type="text" class="entry-usage" required />
+            <select class="entry-usage-select" required></select>
+            <input type="text" class="entry-usage-custom entry-custom-input" />
           </div>
 
           <div class="form-group">
             <label>内容（詳細）</label>
-            <input type="text" class="entry-content" />
+            <select class="entry-content-select"></select>
+            <input type="text" class="entry-content-custom entry-custom-input" />
           </div>
         </div>
       </fieldset>
