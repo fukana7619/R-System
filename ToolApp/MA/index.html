@@ -40,12 +40,12 @@
         <h2>02　モザイク設定</h2>
         <div class="two">
           <div class="field">
-            <label for="gridCols">横のマス数</label>
-            <input id="gridCols" type="number" min="1" max="500" value="60">
+            <label for="pageCols">用紙の横枚数</label>
+            <input id="pageCols" type="number" min="1" max="100" value="2">
           </div>
           <div class="field">
-            <label for="gridRows">縦のマス数</label>
-            <input id="gridRows" type="number" min="1" max="500" value="40">
+            <label for="pageRows">用紙の縦枚数</label>
+            <input id="pageRows" type="number" min="1" max="100" value="2">
           </div>
         </div>
         <div class="field">
@@ -74,7 +74,7 @@
           <label for="footerMm">フッター（mm）</label>
           <input id="footerMm" type="number" min="5" max="40" value="12">
         </div>
-        <p class="hint">1枚に入るマス数は、用紙サイズ・余白・ヘッダー・フッター・マス寸法から自動計算します。用紙の向きも印刷可能領域に合わせて自動判定します。</p>
+        <p class="hint">指定した横・縦の用紙枚数から全体のマス数を自動計算します。用紙の向きは枚数に合わせて自動判定します。</p>
       </section>
 
       <section class="panel">
@@ -108,6 +108,7 @@
         <label class="check"><input id="showCropMarks" type="checkbox"> 位置合わせ用の目印</label>
       </section>
       <button id="generate" class="primary wide">画像を変換してプレビュー</button>
+      <div id="progressArea" class="progress-area hidden"><div class="progress-head"><span id="progressLabel">準備中...</span><strong id="progressPercent">0%</strong></div><div class="progress-track"><div id="progressBar" class="progress-bar"></div></div></div>
       <p id="status" class="status" aria-live="polite">画像を読み込んでください。</p>
     </aside>
 
