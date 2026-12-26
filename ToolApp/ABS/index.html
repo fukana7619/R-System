@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>Audio Batch Studio</title>
+<style>
+:root{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#e8edf7;background:#0b1220;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;padding:26px;background:radial-gradient(ellipse at 15% 0%,#172943 0,#0b1220 48%);min-height:100vh}
+main{max-width:1120px;margin:auto}h1{font-size:clamp(25px,4vw,34px);margin:0;letter-spacing:-.03em}h2{font-size:18px;margin:0 0 15px}
+.sub{color:#9aabc4;margin:7px 0 22px}.panel{background:#121d2e;border:1px solid #26364d;border-radius:17px;padding:18px;margin:14px 0;box-shadow:0 12px 35px #0002}
+.row{display:flex;align-items:center;gap:11px;flex-wrap:wrap}.grow{flex:1}.muted,small{color:#91a2bc}.muted{font-size:13px}
+button,.btn,select,input{font:inherit}button,.btn{border:1px solid #38557c;border-radius:10px;padding:10px 14px;background:#2463d5;color:white;cursor:pointer;font-weight:650;display:inline-flex;align-items:center;gap:8px}
+button.secondary,.btn.secondary{background:#1b2a40;color:#d9e4f5;border-color:#344862}button.danger{background:#40202b;border-color:#754052;color:#ffdce4}button:disabled{opacity:.45;cursor:not-allowed}
+input,select{background:#0c1727;color:#e8edf7;border:1px solid #344862;border-radius:9px;padding:9px}
+input[type=number]{width:88px}input[type=range]{padding:0;accent-color:#60a5fa}
+.drop{border:2px dashed #49617f;border-radius:14px;padding:25px;text-align:center;color:#a8bad3;background:#0d1929;margin-top:14px}
+.drop.over{border-color:#60a5fa;background:#142a45}
+.tracklist{display:flex;flex-direction:column;gap:8px;margin-top:13px}
+.track{display:grid;grid-template-columns:minmax(170px,1fr) 160px 84px 38px;gap:9px;align-items:center;background:#0d1929;border:1px solid #283b55;border-radius:11px;padding:10px}
+.trackname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.track select{width:100%}.iconbtn{padding:7px 9px;background:#26384f;border-color:#405570}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:7px}.field label{font-size:13px;color:#b8c7dc}
+.progress{height:10px;border-radius:99px;background:#26364c;overflow:hidden}.bar{height:100%;width:0;background:linear-gradient(90deg,#3b82f6,#34d399);transition:width .2s}
+.flow{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin-top:15px}
+.step{padding:10px 5px;border-radius:10px;background:#0c1727;text-align:center;font-size:12px;color:#8193ad;border:1px solid #26364c}
+.step.active{background:#122d4c;color:#bfdbfe;border-color:#3b82f6}.step.done{background:#0e302b;color:#a7f3d0;border-color:#16866a}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:14px}
+.stat{background:#0c1727;padding:12px;border-radius:10px;border:1px solid #25374f}.stat small{font-size:11px}.stat strong{display:block;font-size:20px;margin-top:4px;font-variant-numeric:tabular-nums}
+.log{max-height:190px;overflow:auto;font:12px/1.6 ui-monospace,monospace;color:#a9bad1;white-space:pre-wrap;background:#091321;padding:12px;border-radius:10px;margin-top:12px}
+.notice{background:#2a2415;border:1px solid #6b5726;color:#f6dda0;padding:12px;border-radius:11px;font-size:13px;line-height:1.6}
+.pill{display:inline-block;border-radius:99px;padding:4px 9px;background:#1b314e;color:#b9d5ff;font-size:12px}
+.toggles{display:flex;gap:15px;flex-wrap:wrap}.toggles label{font-size:13px;color:#b9c8dc}
+@media(max-width:760px){body{padding:12px}.grid{grid-template-columns:1fr 1fr}.flow{grid-template-columns:repeat(3,1fr)}.stats{grid-template-columns:1fr 1fr}.track{grid-template-columns:minmax(0,1fr) 120px 32px}.track .size{display:none}}
+@media(max-width:480px){.grid{grid-template-columns:1fr}.track{grid-template-columns:1fr 110px 30px}.track .mode{grid-column:1/2}}
+</style>
+</head>
+<body><main>
+<header><div class="row"><div class="pill">BROWSER AUDIO MASTERING</div><span class="grow"></span><span id="engineStatus" class="muted">音声エンジン未起動</span></div>
+<h1>Audio Batch Studio</h1><p class="sub">大量の音源を順番に解析・音量調整・書き出し。処理状況を工程ごとに表示します。</p></header>
+
+<section class="panel">
+ <div class="row"><h2 style="margin:0">1. 音源を登録</h2><span class="grow"></span><b id="count">0曲</b></div>
+ <div class="row" style="margin-top:13px">
+  <label class="btn" for="files">＋ ファイルを追加</label><input id="files" type="file" multiple accept="audio/*,.wav,.mp3,.m4a,.aac,.flac,.ogg,.opus,.aiff,.aif,.wma,.alac,.ape,.mpga,.mp2,.ac3,.amr,.caf,.wv,.tta,.mka,.webm,.mp4,.mov" hidden>
+  <label class="btn secondary" for="folder">フォルダを追加</label><input id="folder" type="file" webkitdirectory multiple hidden>
+  <button id="refresh" class="secondary">保存済みを再読込</button><button id="clear" class="danger">全曲削除</button>
+ </div>
+ <div id="drop" class="drop">音声ファイルをここにドラッグ＆ドロップ<br><small>MP3 / WAV / M4A / AAC / FLAC / OGG / OPUS / AIFF など</small></div>
+ <p class="muted">ファイル本体はIndexedDBに保存されます。音声デコードと処理は1曲ずつ行い、完了した曲の作業メモリを解放します。</p>
+ <div id="tracks" class="tracklist"></div>
+</section>
+
+<section class="panel">
+ <h2>2. 音量・出力設定</h2>
+ <div class="grid">
+  <div class="field"><label for="target">目標 Integrated Loudness</label><div><input id="target" type="number" min="-30" max="-10" step=".5" value="-16"> LUFS</div></div>
+  <div class="field"><label for="truepeak">True Peak 上限</label><div><input id="truepeak" type="number" min="-3" max="0" step=".1" value="-1.0"> dBTP</div></div>
+  <div class="field"><label for="format">出力形式</label><select id="format"><option value="mp3">MP3</option><option value="wav">WAV (PCM 24-bit)</option></select></div>
+  <div class="field"><label for="bitrate">MP3ビットレート</label><select id="bitrate"><option value="320">320 kbps</option><option value="256">256 kbps</option><option value="192">192 kbps</option><option value="128">128 kbps</option></select></div>
+  <div class="field"><label for="lra">目標 Loudness Range</label><div><input id="lra" type="number" min="3" max="20" step="1" value="11"> LU</div></div>
+  <div class="field"><label for="strength">曲中ダイナミクス補正</label><div class="row"><input id="strength" type="range" min="0" max="100" value="35"><b id="strengthVal">35%</b></div></div>
+ </div>
+ <div class="toggles" style="margin-top:14px"><label><input id="twoPass" type="checkbox" checked> 2パス解析で音量を合わせる</label><label><input id="keepMeta" type="checkbox" checked> メタデータを可能な範囲で保持</label></div>
+ <div class="row" style="margin-top:15px"><button id="choose" class="secondary">出力先フォルダを選択</button><span id="folderName" class="muted">未選択（ブラウザのダウンロード）</span></div>
+ <p class="muted">曲中補正は弱奏と強奏の差を穏やかに整えるダイナミクス処理です。曲ごとのモードで「全体のみ」「曲中のみ」「両方」を選べます。</p>
+</section>
+
+<section class="panel">
+ <div class="row"><h2 style="margin:0">3. 処理モニター</h2><span class="grow"></span><b id="overallText">待機中</b></div>
+ <div class="progress" style="margin-top:12px"><div class="bar" id="overallBar"></div></div>
+ <div class="row" style="margin-top:15px"><b id="currentName">処理待ち</b><span class="grow"></span><b id="currentText" class="muted">0%</b></div>
+ <div class="progress"><div class="bar" id="currentBar"></div></div>
+ <div class="flow" id="flow"><div class="step">① 読み込み</div><div class="step">② 解析</div><div class="step">③ 曲中補正</div><div class="step">④ LUFS調整</div><div class="step">⑤ True Peak確認</div><div class="step">⑥ 書き出し</div></div>
+ <div class="stats">
+  <div class="stat"><small>解析 Integrated</small><strong id="before">—</strong></div>
+  <div class="stat"><small>処理後 Integrated</small><strong id="after">—</strong></div>
+  <div class="stat"><small>処理後 True Peak</small><strong id="peak">—</strong></div>
+  <div class="stat"><small>曲中 LRA</small><strong id="range">—</strong></div>
+ </div>
+ <div class="row" style="margin-top:16px"><button id="start">▶ 一括処理を開始</button><button id="stop" class="secondary" disabled>停止</button><span class="grow"></span><span id="queueInfo" class="muted">キュー 0曲</span></div>
+ <div id="log" class="log">準備完了。音源を追加してください。</div>
+</section>
+<div class="notice"><b>対応形式について：</b>FFmpeg WebAssemblyをブラウザ内で起動してデコード・エンコードします。一般的な音声形式を幅広く扱えますが、ビルドに含まれないコーデックやDRM付きファイルは処理できません。初回は音声エンジン（数十MB程度）の読み込みに時間がかかります。大容量・長時間音源はブラウザのメモリや端末性能に依存します。IndexedDBの保存データはブラウザのサイトデータ消去で失われる可能性があるため、元音源は別途保管してください。</div>
+</main>
+
+<script type="module">
+import { FFmpeg } from 'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js';
+import { toBlobURL } from 'https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js';
+
+const $=id=>document.getElementById(id);
+const DB_NAME='AudioBatchStudioComplete', STORE='audioFiles';
+let db, items=[], ffmpeg=null, outputDir=null, stopRequested=false, running=false, logs=[];
+const CORE_BASE='https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd';
+function say(msg){const line=`${new Date().toLocaleTimeString()}  ${msg}`;logs.unshift(line);$('log').textContent=logs.slice(0,100).join('\n')}
+function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB_NAME,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE,{keyPath:'id'});r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
+function request(req){return new Promise((res,rej)=>{req.onsuccess=()=>res(req.result);req.onerror=()=>rej(req.error)})}
+async function saveItem(x){const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(x);await new Promise((r,j)=>{tx.oncomplete=r;tx.onerror=()=>j(tx.error)})}
+async function allItems(){return request(db.transaction(STORE).objectStore(STORE).getAll())}
+async function deleteAll(){const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).clear();await new Promise((r,j)=>{tx.oncomplete=r;tx.onerror=()=>j(tx.error)})}
+const uid=()=>crypto.randomUUID?crypto.randomUUID():`${Date.now()}-${Math.random()}`;
+function render(){ $('count').textContent=`${items.length}曲`; $('queueInfo').textContent=`キュー ${items.filter(x=>x.mode!=='skip').length}曲`; $('tracks').replaceChildren();
+ for(const item of items){const row=document.createElement('div');row.className='track';const name=document.createElement('div');name.className='trackname';name.textContent=item.name;name.title=item.name;
+ const sel=document.createElement('select');sel.className='mode';[['both','全体＋曲中'],['global','全体のみ'],['intra','曲中のみ'],['skip','処理しない']].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;sel.append(o)});sel.value=item.mode||'both';sel.onchange=async()=>{item.mode=sel.value;await saveItem(item);render()};
+ const size=document.createElement('small');size.className='size';size.textContent=(item.blob.size/1048576).toFixed(1)+' MB';
+ const remove=document.createElement('button');remove.className='iconbtn';remove.textContent='×';remove.title='この曲を削除';remove.onclick=async()=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).delete(item.id);await new Promise(r=>tx.oncomplete=r);items=items.filter(x=>x.id!==item.id);render()};
+ row.append(name,sel,size,remove);$('tracks').append(row)}
+}
+async function addFiles(files){let added=0;for(const f of files){if(f.size===0)continue;const item={id:uid(),name:f.webkitRelativePath||f.name,blob:f,mode:'both',added:Date.now()};await saveItem(item);items.push(item);added++}render();say(`${added}ファイルをIndexedDBに登録しました`)}
+$('files').onchange=e=>addFiles([...e.target.files]).catch(e=>say('登録エラー：'+e.message));
+$('folder').onchange=e=>addFiles([...e.target.files]).catch(e=>say('登録エラー：'+e.message));
+const drop=$('drop');drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};drop.ondragleave=()=>drop.classList.remove('over');drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');addFiles([...e.dataTransfer.files]).catch(e=>say(e.message))};
+$('clear').onclick=async()=>{if(running)return;if(!confirm('登録した音源をすべて削除しますか？'))return;await deleteAll();items=[];render();say('登録音源を削除しました')};
+$('refresh').onclick=async()=>{items=await allItems();render();say('IndexedDBから登録音源を読み込みました')};
+$('strength').oninput=e=>$('strengthVal').textContent=e.target.value+'%';
+$('choose').onclick=async()=>{if(!window.showDirectoryPicker){say('このブラウザは出力先フォルダ選択に非対応です。通常ダウンロードを使用します');return}try{outputDir=await showDirectoryPicker({mode:'readwrite'});$('folderName').textContent=outputDir.name}catch(e){if(e.name!=='AbortError')say('フォルダ選択エラー：'+e.message)}};
+async function initEngine(){if(ffmpeg)return ffmpeg;$('engineStatus').textContent='音声エンジン読み込み中…';ffmpeg=new FFmpeg();ffmpeg.on('log',({message})=>{if(message)window.__fflog=message});ffmpeg.on('progress',({progress})=>{if(Number.isFinite(progress))setProgress(22+Math.max(0,Math.min(1,progress))*68)});
+ const coreURL=await toBlobURL(`${CORE_BASE}/ffmpeg-core.js`,'text/javascript');
+ const wasmURL=await toBlobURL(`${CORE_BASE}/ffmpeg-core.wasm`,'application/wasm');
+ await ffmpeg.load({coreURL,wasmURL});$('engineStatus').textContent='音声エンジン準備完了';say('FFmpeg WebAssemblyを読み込みました');return ffmpeg}
+let currentProgress=0;function setProgress(p){currentProgress=Math.max(currentProgress,p);$('currentBar').style.width=currentProgress+'%';$('currentText').textContent=Math.round(currentProgress)+'%'}
+function step(n){[...$('flow').children].forEach((el,i)=>el.className='step '+(i<n?'done':i===n?'active':''))}
+function parseLoudnorm(text){const matches=[...text.matchAll(/\{\s*"input_i"[\s\S]*?"target_offset"\s*:\s*"[^"]+"\s*\}/g)];if(!matches.length)return null;try{return JSON.parse(matches[matches.length-1][0])}catch{return null}}
+function lastLog(){return window.__fflog||''}
+async function writeOutput(blob,name){if(outputDir){const handle=await outputDir.getFileHandle(name,{create:true});const w=await handle.createWritable();await w.write(blob);await w.close()}else{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}}
+function baseName(name){const leaf=name.split(/[\\/]/).pop();return leaf.replace(/\.[^.]*$/,'')||'audio'}
+function q(s){return String(s).replace(/'/g,"'\\''")}
+async function processItem(item,index,total){
+ const file=await (await allItems()).find(x=>x.id===item.id);if(!file)throw Error('IndexedDB内にファイルがありません');
+ $('currentName').textContent=`${index+1}/${total}：${item.name}`;$('before').textContent='測定中…';$('after').textContent='—';$('peak').textContent='—';$('range').textContent='—';currentProgress=0;setProgress(3);step(0);
+ const ext=(file.name.match(/\.([^.]+)$/)?.[1]||'bin').toLowerCase().replace(/[^a-z0-9]/g,'')||'bin';
+ const inName=`input_${index}_${Date.now()}.${ext}`,outExt=$('format').value,outName=`output_${index}_${Date.now()}.${outExt}`;
+ await ffmpeg.writeFile(inName,new Uint8Array(await file.blob.arrayBuffer()));setProgress(12);step(1);
+ const target=Number($('target').value),tp=Number($('truepeak').value),lra=Number($('lra').value),strength=Number($('strength').value)/100;
+ const mode=item.mode;
+ let filterParts=[];
+ // Gentle dynamic control for intra-track correction. Threshold/ratio scale with strength.
+ if(mode==='intra'||mode==='both'){
+   const ratio=(1.35+strength*2.15).toFixed(2),threshold=(-30+strength*5).toFixed(1),attack=(35-strength*15).toFixed(1),release=(250-strength*100).toFixed(1);
+   filterParts.push(`acompressor=threshold=${threshold}dB:ratio=${ratio}:attack=${attack}:release=${release}:makeup=1`);
+ }
+ const needsLoudnorm=mode==='global'||mode==='both';
+ let loudInfo=null,filter='';
+ if(needsLoudnorm){
+   step(1);setProgress(18);
+   const analysisFilter=[...filterParts,`loudnorm=I=${target}:TP=${tp}:LRA=${lra}:print_format=json`].join(',');
+   await ffmpeg.exec(['-hide_banner','-nostats','-i',inName,'-af',analysisFilter,'-f','null','-']);
+   loudInfo=parseLoudnorm(lastLog());
+   if(!loudInfo)throw Error('LUFS解析結果を取得できませんでした。別の形式でお試しください。');
+   $('before').textContent=`${Number(loudInfo.input_i).toFixed(1)} LUFS`;$('range').textContent=`${Number(loudInfo.input_lra).toFixed(1)} LU`;
+ }else{
+   const probeFilter='loudnorm=I=-16:TP=-1.0:LRA=11:print_format=json';
+   await ffmpeg.exec(['-hide_banner','-nostats','-i',inName,'-af',probeFilter,'-f','null','-']);
+   loudInfo=parseLoudnorm(lastLog());
+   if(loudInfo){$('before').textContent=`${Number(loudInfo.input_i).toFixed(1)} LUFS`;$('range').textContent=`${Number(loudInfo.input_lra).toFixed(1)} LU`;}
+ }
+ setProgress(34);step(2);
+ const finalFilters=[...filterParts];
+ if(needsLoudnorm){
+   if($('twoPass').checked && loudInfo){
+     finalFilters.push(`loudnorm=I=${target}:TP=${tp}:LRA=${lra}:measured_I=${loudInfo.input_i}:measured_TP=${loudInfo.input_tp}:measured_LRA=${loudInfo.input_lra}:measured_thresh=${loudInfo.input_thresh}:offset=${loudInfo.target_offset}:linear=true:print_format=json`);
+   }else finalFilters.push(`loudnorm=I=${target}:TP=${tp}:LRA=${lra}:print_format=summary`);
+ }else if(mode==='intra'){
+   // No global loudness normalization; only protect output peak.
+   finalFilters.push(`alimiter=limit=${Math.pow(10,tp/20).toFixed(5)}:level=false`);
+ }
+ filter=finalFilters.join(',');
+ step(3);setProgress(43);
+ const args=['-hide_banner','-y','-i',inName];
+ if(filter)args.push('-af',filter);
+ args.push('-map_metadata',$('keepMeta').checked?'0':'-1','-vn');
+ if(outExt==='mp3')args.push('-c:a','libmp3lame','-b:a',$('bitrate').value+'k','-id3v2_version','3');
+ else args.push('-c:a','pcm_s24le');
+ args.push(outName);
+ await ffmpeg.exec(args);step(4);setProgress(91);
+ // Read back and inspect output with FFmpeg loudnorm's measured input fields.
+ const verifyFilter=`loudnorm=I=${target}:TP=${tp}:LRA=${lra}:print_format=json`;
+ await ffmpeg.exec(['-hide_banner','-nostats','-i',outName,'-af',verifyFilter,'-f','null','-']);
+ const verified=parseLoudnorm(lastLog());
+ if(verified){$('after').textContent=`${Number(verified.input_i).toFixed(1)} LUFS`;$('peak').textContent=`${Number(verified.input_tp).toFixed(1)} dBTP`;$('range').textContent=`${Number(verified.input_lra).toFixed(1)} LU`;}
+ setProgress(96);step(5);
+ const data=await ffmpeg.readFile(outName);const mime=outExt==='mp3'?'audio/mpeg':'audio/wav';await writeOutput(new Blob([data],{type:mime}),`${baseName(file.name)}.${outExt}`);
+ await ffmpeg.deleteFile(inName);await ffmpeg.deleteFile(outName);setProgress(100);
+ say(`完了 ${item.name} | ${$('before').textContent} → ${$('after').textContent} | Peak ${$('peak').textContent}`);
+}
+async function start(){if(running||!items.length)return;running=true;stopRequested=false;$('start').disabled=true;$('stop').disabled=false;
+ try{await initEngine();const queue=items.filter(x=>x.mode!=='skip');let done=0;
+  for(let i=0;i<queue.length;i++){if(stopRequested)break;const item=queue[i];$('overallText').textContent=`${i+1}/${queue.length}曲目`;try{await processItem(item,i,queue.length)}catch(e){say(`エラー ${item.name}：${e.message}`);try{await ffmpeg.deleteFile(`input_${i}_${Date.now()}.bin`)}catch{}}
+  done++;$('overallBar').style.width=(done/queue.length*100)+'%';}
+  $('overallText').textContent=stopRequested?`停止（${done}/${queue.length}曲）`:`完了（${done}/${queue.length}曲）`;say('一括処理を終了しました');
+ }catch(e){say('処理を開始できませんでした：'+e.message);$('engineStatus').textContent='エンジンエラー'}
+ finally{running=false;$('start').disabled=false;$('stop').disabled=true}}
+$('start').onclick=start;$('stop').onclick=()=>{stopRequested=true;say('停止要求を受け付けました。現在の曲の処理後に停止します')};
+db=await openDB();items=await allItems();render();say('IndexedDBを初期化しました。音源を追加してください。');
+</script>
+</body></html>
