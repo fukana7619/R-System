@@ -13,11 +13,14 @@ let db,
   ffmpegLogs = "",
   logs = [];
 const CORE_BASE =
-  "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd";
+  "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/esm";
 function say(msg) {
   const line = `${new Date().toLocaleTimeString()}  ${msg}`;
   logs.unshift(line);
   $("log").textContent = logs.slice(0, 100).join("\n");
+}
+function errorMessage(error) {
+  return error instanceof Error ? error.message : String(error);
 }
 function openDB() {
   return new Promise((resolve, reject) => {
@@ -254,9 +257,6 @@ function baseName(name) {
   const leaf = name.split(/[\\/]/).pop();
   return leaf.replace(/\.[^.]*$/, "") || "audio";
 }
-function q(s) {
-  return String(s).replace(/'/g, "'\\''");
-}
 async function processItem(item, index, total) {
   const file = await (await allItems()).find((x) => x.id === item.id);
   if (!file) throw Error("IndexedDB内にファイルがありません");
@@ -446,7 +446,7 @@ async function start() {
         await processItem(item, i, queue.length);
         succeeded++;
       } catch (e) {
-        say(`エラー ${item.name}：${e.message}`);
+        say(`エラー ${item.name}：${errorMessage(e)}`);
         failed++;
       }
       $("overallBar").style.width =
@@ -459,7 +459,7 @@ async function start() {
         : `完了（${succeeded}/${queue.length}曲）`;
     say(`一括処理終了：成功 ${succeeded}曲、失敗 ${failed}曲`);
   } catch (e) {
-    say("処理を開始できませんでした：" + e.message);
+    say("処理を開始できませんでした：" + errorMessage(e));
     $("engineStatus").textContent = "エンジンエラー";
   } finally {
     running = false;
