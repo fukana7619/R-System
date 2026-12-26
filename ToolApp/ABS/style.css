@@ -1,0 +1,295 @@
+:root {
+        font-family:
+          Inter,
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+        color: #e8edf7;
+        background: #0b1220;
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 26px;
+        background: radial-gradient(ellipse at 15% 0%, #172943 0, #0b1220 48%);
+        min-height: 100vh;
+      }
+      main {
+        max-width: 1120px;
+        margin: auto;
+      }
+      h1 {
+        font-size: clamp(25px, 4vw, 34px);
+        margin: 0;
+        letter-spacing: -0.03em;
+      }
+      h2 {
+        font-size: 18px;
+        margin: 0 0 15px;
+      }
+      .sub {
+        color: #9aabc4;
+        margin: 7px 0 22px;
+      }
+      .panel {
+        background: #121d2e;
+        border: 1px solid #26364d;
+        border-radius: 17px;
+        padding: 18px;
+        margin: 14px 0;
+        box-shadow: 0 12px 35px #0002;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        flex-wrap: wrap;
+      }
+      .grow {
+        flex: 1;
+      }
+      .muted,
+      small {
+        color: #91a2bc;
+      }
+      .muted {
+        font-size: 13px;
+      }
+      button,
+      .btn,
+      select,
+      input {
+        font: inherit;
+      }
+      button,
+      .btn {
+        border: 1px solid #38557c;
+        border-radius: 10px;
+        padding: 10px 14px;
+        background: #2463d5;
+        color: white;
+        cursor: pointer;
+        font-weight: 650;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+      button.secondary,
+      .btn.secondary {
+        background: #1b2a40;
+        color: #d9e4f5;
+        border-color: #344862;
+      }
+      button.danger {
+        background: #40202b;
+        border-color: #754052;
+        color: #ffdce4;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      input,
+      select {
+        background: #0c1727;
+        color: #e8edf7;
+        border: 1px solid #344862;
+        border-radius: 9px;
+        padding: 9px;
+      }
+      input[type="number"] {
+        width: 88px;
+      }
+      input[type="range"] {
+        padding: 0;
+        accent-color: #60a5fa;
+      }
+      .drop {
+        border: 2px dashed #49617f;
+        border-radius: 14px;
+        padding: 25px;
+        text-align: center;
+        color: #a8bad3;
+        background: #0d1929;
+        margin-top: 14px;
+      }
+      .drop.over {
+        border-color: #60a5fa;
+        background: #142a45;
+      }
+      .tracklist {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 13px;
+      }
+      .track {
+        display: grid;
+        grid-template-columns: minmax(170px, 1fr) 160px 84px 38px;
+        gap: 9px;
+        align-items: center;
+        background: #0d1929;
+        border: 1px solid #283b55;
+        border-radius: 11px;
+        padding: 10px;
+      }
+      .trackname {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 14px;
+      }
+      .track select {
+        width: 100%;
+      }
+      .iconbtn {
+        padding: 7px 9px;
+        background: #26384f;
+        border-color: #405570;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+      .field label {
+        font-size: 13px;
+        color: #b8c7dc;
+      }
+      .progress {
+        height: 10px;
+        border-radius: 99px;
+        background: #26364c;
+        overflow: hidden;
+      }
+      .bar {
+        height: 100%;
+        width: 0;
+        background: linear-gradient(90deg, #3b82f6, #34d399);
+        transition: width 0.2s;
+      }
+      .flow {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 7px;
+        margin-top: 15px;
+      }
+      .step {
+        padding: 10px 5px;
+        border-radius: 10px;
+        background: #0c1727;
+        text-align: center;
+        font-size: 12px;
+        color: #8193ad;
+        border: 1px solid #26364c;
+      }
+      .step.active {
+        background: #122d4c;
+        color: #bfdbfe;
+        border-color: #3b82f6;
+      }
+      .step.done {
+        background: #0e302b;
+        color: #a7f3d0;
+        border-color: #16866a;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 9px;
+        margin-top: 14px;
+      }
+      .stat {
+        background: #0c1727;
+        padding: 12px;
+        border-radius: 10px;
+        border: 1px solid #25374f;
+      }
+      .stat small {
+        font-size: 11px;
+      }
+      .stat strong {
+        display: block;
+        font-size: 20px;
+        margin-top: 4px;
+        font-variant-numeric: tabular-nums;
+      }
+      .log {
+        max-height: 190px;
+        overflow: auto;
+        font:
+          12px/1.6 ui-monospace,
+          monospace;
+        color: #a9bad1;
+        white-space: pre-wrap;
+        background: #091321;
+        padding: 12px;
+        border-radius: 10px;
+        margin-top: 12px;
+      }
+      .notice {
+        background: #2a2415;
+        border: 1px solid #6b5726;
+        color: #f6dda0;
+        padding: 12px;
+        border-radius: 11px;
+        font-size: 13px;
+        line-height: 1.6;
+      }
+      .pill {
+        display: inline-block;
+        border-radius: 99px;
+        padding: 4px 9px;
+        background: #1b314e;
+        color: #b9d5ff;
+        font-size: 12px;
+      }
+      .toggles {
+        display: flex;
+        gap: 15px;
+        flex-wrap: wrap;
+      }
+      .toggles label {
+        font-size: 13px;
+        color: #b9c8dc;
+      }
+      @media (max-width: 760px) {
+        body {
+          padding: 12px;
+        }
+        .grid {
+          grid-template-columns: 1fr 1fr;
+        }
+        .flow {
+          grid-template-columns: repeat(3, 1fr);
+        }
+        .stats {
+          grid-template-columns: 1fr 1fr;
+        }
+        .track {
+          grid-template-columns: minmax(0, 1fr) 120px 32px;
+        }
+        .track .size {
+          display: none;
+        }
+      }
+      @media (max-width: 480px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        .track {
+          grid-template-columns: 1fr 110px 30px;
+        }
+        .track .mode {
+          grid-column: 1/2;
+        }
+      }
