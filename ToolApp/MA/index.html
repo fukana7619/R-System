@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Mosaic Art Studio</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">SCHOOL PROJECT TOOL</p>
+      <h1>Mosaic Art Studio</h1>
+      <p class="sub">画像を読み込み、色名入りの分割印刷シートを作成します。</p>
+    </div>
+    <button id="exportPdf" class="primary" disabled>印刷 / PDF出力</button>
+  </header>
+
+  <main class="layout">
+    <aside class="settings">
+      <section class="panel">
+        <h2>01　画像</h2>
+        <label class="upload" for="imageFile">
+          <strong>画像ファイルを選択</strong>
+          <span>JPG / PNG / WebP / GIF / SVG / BMP など</span>
+          <input id="imageFile" type="file" accept="image/*">
+        </label>
+        <div class="field">
+          <label for="fitMode">画像の配置</label>
+          <select id="fitMode">
+            <option value="cover">全体を埋める（トリミングあり）</option>
+            <option value="contain">全体を収める（余白あり）</option>
+            <option value="stretch">縦横を引き伸ばす</option>
+          </select>
+        </div>
+        <p id="imageInfo" class="hint">画像はブラウザ内で処理されます。サーバーへのアップロードは行いません。</p>
+      </section>
+
+      <section class="panel">
+        <h2>02　モザイク設定</h2>
+        <div class="two">
+          <div class="field">
+            <label for="pageCols">用紙の横枚数</label>
+            <input id="pageCols" type="number" min="1" max="100" value="2">
+          </div>
+          <div class="field">
+            <label for="pageRows">用紙の縦枚数</label>
+            <input id="pageRows" type="number" min="1" max="100" value="2">
+          </div>
+        </div>
+        <div class="field">
+          <label for="cellMm">印刷時の1マスの大きさ（mm）</label>
+          <input id="cellMm" type="number" min="3" max="40" step="0.5" value="10">
+        </div>
+        <div class="field">
+          <label for="paper">用紙サイズ</label>
+          <select id="paper">
+            <option value="A4">A4</option>
+            <option value="A3">A3</option>
+            <option value="Letter">レター</option>
+          </select>
+        </div>
+        <div class="two">
+          <div class="field">
+            <label for="marginMm">余白（mm）</label>
+            <input id="marginMm" type="number" min="0" max="30" value="8">
+          </div>
+          <div class="field">
+            <label for="headerMm">ヘッダー（mm）</label>
+            <input id="headerMm" type="number" min="5" max="40" value="14">
+          </div>
+        </div>
+        <div class="field">
+          <label for="footerMm">フッター（mm）</label>
+          <input id="footerMm" type="number" min="5" max="40" value="12">
+        </div>
+        <p class="hint">指定した横・縦の用紙枚数から全体のマス数を自動計算します。用紙の向きは枚数に合わせて自動判定します。</p>
+      </section>
+
+      <section class="panel">
+        <div class="section-head">
+          <h2>03　使用するマジックの色</h2>
+          <button id="addColor" class="small">＋ 色を追加</button>
+        </div>
+        <p class="hint">実際に使うマジックだけを登録してください。色名は各マスの中央に大きく印刷されます。</p>
+        <div id="palette" class="palette"></div>
+        <div class="field">
+          <label for="colorMetric">色の近さの判定</label>
+          <select id="colorMetric">
+            <option value="lab">見た目に近い色（Lab近似）</option>
+            <option value="rgb">RGBの数値で比較</option>
+          </select>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>04　印刷表示</h2>
+        <div class="field">
+          <label for="projectName">作品名</label>
+          <input id="projectName" type="text" value="MOSAIC ART PROJECT">
+        </div>
+        <div class="two">
+          <label class="check"><input id="showGrid" type="checkbox" checked> マス目の枠線</label>
+          <label class="check"><input id="showPageMap" type="checkbox" checked> ページ位置を表示</label>
+        </div>
+        <label class="check"><input id="showCounts" type="checkbox" checked> 用紙ごとの色別使用数</label>
+        <label class="check"><input id="showLegend" type="checkbox" checked> 色の凡例を表示</label>
+        <label class="check"><input id="showCropMarks" type="checkbox"> 位置合わせ用の目印</label>
+      </section>
+      <button id="generate" class="primary wide">画像を変換してプレビュー</button>
+      <div id="progressArea" class="progress-area hidden"><div class="progress-head"><span id="progressLabel">準備中...</span><strong id="progressPercent">0%</strong></div><div class="progress-track"><div id="progressBar" class="progress-bar"></div></div></div>
+      <p id="status" class="status" aria-live="polite">画像を読み込んでください。</p>
+    </aside>
+
+    <section class="workspace">
+      <div class="workspace-head">
+        <div>
+          <h2>プレビュー</h2>
+          <p id="summary" class="hint">画像を読み込むと、ここに完成イメージが表示されます。</p>
+        </div>
+        <div class="tabs">
+          <button class="tab active" data-tab="whole">全体</button>
+          <button class="tab" data-tab="pages">印刷ページ</button>
+        </div>
+      </div>
+      <div id="wholeView" class="preview-card">
+        <canvas id="previewCanvas"></canvas>
+        <div id="emptyState" class="empty">ここにモザイクアートのプレビューが表示されます。</div>
+      </div>
+      <div id="pagesView" class="preview-card hidden">
+        <div id="pageCards" class="page-cards"></div>
+      </div>
+      <div class="stats">
+        <div><span>総マス数</span><strong id="totalCells">-</strong></div>
+        <div><span>印刷ページ数</span><strong id="pageTotal">-</strong></div>
+        <div><span>1ページのマス数</span><strong id="perPage">-</strong></div>
+      </div>
+      <div class="panel">
+        <h2>全体の色別使用数</h2>
+        <div id="colorTotals" class="color-totals"><p class="hint">変換後に色ごとの必要マス数が表示されます。</p></div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
