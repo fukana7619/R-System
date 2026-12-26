@@ -4,6 +4,8 @@ import { toBlobURL } from "https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist
 const $ = (id) => document.getElementById(id);
 const DB_NAME = "AudioBatchStudioComplete",
   STORE = "audioFiles";
+const SETTINGS_KEY = "AudioBatchStudioSettings";
+const PROCESS_MODES = ["both", "global", "intra", "skip"];
 let db,
   items = [],
   ffmpeg = null,
@@ -21,6 +23,85 @@ function say(msg) {
 }
 function errorMessage(error) {
   return error instanceof Error ? error.message : String(error);
+}
+function loadSettings() {
+  let raw;
+  try {
+    raw = localStorage.getItem(SETTINGS_KEY);
+  } catch (error) {
+    say(`保存設定を読み込めませんでした：${errorMessage(error)}`);
+    return;
+  }
+  if (!raw) return;
+
+  let settings;
+  try {
+    settings = JSON.parse(raw);
+  } catch (error) {
+    say(`保存設定を読み込めませんでした：${errorMessage(error)}`);
+    return;
+  }
+  if (!settings || typeof settings !== "object" || Array.isArray(settings)) {
+    say("保存設定の形式が正しくありません。標準値を使用します。");
+    return;
+  }
+
+  const numericFields = [
+    ["target", -30, -10],
+    ["truepeak", -3, 0],
+    ["lra", 3, 20],
+    ["strength", 0, 100],
+  ];
+  for (const [id, min, max] of numericFields) {
+    if (!(id in settings)) continue;
+    const value = Number(settings[id]);
+    if (Number.isFinite(value) && value >= min && value <= max) {
+      $(id).value = String(settings[id]);
+    } else {
+      say(`保存設定「${id}」が範囲外のため、標準値を使用します。`);
+    }
+  }
+
+  const choices = {
+    format: ["mp3", "wav"],
+    bitrate: ["320", "256", "192", "128"],
+    defaultMode: PROCESS_MODES,
+  };
+  for (const [id, values] of Object.entries(choices)) {
+    if (!(id in settings)) continue;
+    if (values.includes(settings[id])) {
+      $(id).value = settings[id];
+    } else {
+      say(`保存設定「${id}」が不正なため、標準値を使用します。`);
+    }
+  }
+
+  for (const id of ["twoPass", "keepMeta"]) {
+    if (!(id in settings)) continue;
+    if (typeof settings[id] === "boolean") {
+      $(id).checked = settings[id];
+    } else {
+      say(`保存設定「${id}」が不正なため、標準値を使用します。`);
+    }
+  }
+}
+function saveSettings() {
+  const settings = {
+    target: $("target").value,
+    truepeak: $("truepeak").value,
+    format: $("format").value,
+    bitrate: $("bitrate").value,
+    lra: $("lra").value,
+    strength: $("strength").value,
+    twoPass: $("twoPass").checked,
+    keepMeta: $("keepMeta").checked,
+    defaultMode: $("defaultMode").value,
+  };
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  } catch (error) {
+    say(`編集設定を保存できませんでした：${errorMessage(error)}`);
+  }
 }
 function openDB() {
   return new Promise((resolve, reject) => {
@@ -64,6 +145,7 @@ function render() {
   $("count").textContent = `${items.length}曲`;
   $("queueInfo").textContent =
     `キュー ${items.filter((x) => x.mode !== "skip").length}曲`;
+  $("applyMode").disabled = running || items.length === 0;
   $("tracks").replaceChildren();
   for (const item of items) {
     const row = document.createElement("div");
@@ -117,7 +199,7 @@ async function addFiles(files) {
       id: uid(),
       name: f.webkitRelativePath || f.name,
       blob: f,
-      mode: "both",
+      mode: $("defaultMode").value,
       added: Date.now(),
     };
     await saveItem(item);
@@ -159,8 +241,44 @@ $("refresh").onclick = async () => {
   render();
   say("IndexedDBから登録音源を読み込みました");
 };
-$("strength").oninput = (e) =>
-  ($("strengthVal").textContent = e.target.value + "%");
+$("strength").oninput = (e) => {
+  $("strengthVal").textContent = e.target.value + "%";
+};
+for (const id of [
+  "target",
+  "truepeak",
+  "format",
+  "bitrate",
+  "lra",
+  "strength",
+  "twoPass",
+  "keepMeta",
+  "defaultMode",
+]) {
+  $(id).addEventListener("change", saveSettings);
+}
+$("applyMode").onclick = async () => {
+  if (running || !items.length) return;
+  const mode = $("defaultMode").value;
+  const updatedItems = items.map((item) => ({ ...item, mode }));
+  try {
+    const tx = db.transaction(STORE, "readwrite");
+    const store = tx.objectStore(STORE);
+    for (const item of updatedItems) store.put(item);
+    await new Promise((resolve, reject) => {
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () =>
+        reject(tx.error || new Error("IndexedDB transaction aborted"));
+    });
+    items = updatedItems;
+    render();
+    const modeLabel = $("defaultMode").selectedOptions[0].textContent;
+    say(`${items.length}曲に標準モード「${modeLabel}」を適用しました`);
+  } catch (error) {
+    say(`標準モードの一括適用に失敗しました：${errorMessage(error)}`);
+  }
+};
 $("choose").onclick = async () => {
   if (!window.showDirectoryPicker) {
     say(
@@ -434,6 +552,7 @@ async function start() {
   stopRequested = false;
   $("start").disabled = true;
   $("stop").disabled = false;
+  $("applyMode").disabled = true;
   try {
     await initEngine();
     let succeeded = 0;
@@ -465,6 +584,7 @@ async function start() {
     running = false;
     $("start").disabled = false;
     $("stop").disabled = true;
+    $("applyMode").disabled = items.length === 0;
   }
 }
 $("start").onclick = start;
@@ -472,6 +592,8 @@ $("stop").onclick = () => {
   stopRequested = true;
   say("停止要求を受け付けました。現在の曲の処理後に停止します");
 };
+loadSettings();
+$("strengthVal").textContent = `${$("strength").value}%`;
 db = await openDB();
 items = await allItems();
 render();

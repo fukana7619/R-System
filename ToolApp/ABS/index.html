@@ -125,6 +125,23 @@
             </div>
           </div>
         </div>
+        <div class="row" style="margin-top: 14px">
+          <div class="field" style="min-width: 240px">
+            <label for="defaultMode">新規追加時の標準処理モード</label>
+            <select id="defaultMode">
+              <option value="both">全体＋曲中</option>
+              <option value="global">全体のみ</option>
+              <option value="intra">曲中のみ</option>
+              <option value="skip">処理しない</option>
+            </select>
+          </div>
+          <button id="applyMode" class="secondary" disabled>
+            標準モードを登録済み全曲に適用
+          </button>
+        </div>
+        <p class="muted">
+          新しく追加した音源にはこのモードが使われます。編集設定はこのブラウザに自動保存されます。
+        </p>
         <div class="toggles" style="margin-top: 14px">
           <label
             ><input id="twoPass" type="checkbox" checked />

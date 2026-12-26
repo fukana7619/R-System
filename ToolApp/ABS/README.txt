@@ -20,6 +20,8 @@ index.html だけをコピーすると、CSS・JavaScript・Workerの読込に�
 - 全体音量: FFmpeg loudnormによるIntegrated LUFS/True Peakターゲット調整
 - 曲中補正: gentle compressorを先段に適用
 - 2パス解析・補正、処理後LUFS/True Peak再測定
+- 全体音量・曲中補正・出力形式などの設定をブラウザに保存
+- 新規追加時の標準処理モードを選択し、登録済み全曲へ一括適用
 - MP3 (libmp3lame) / WAV PCM 24-bit出力
 - 出力ファイル名は元のベース名を維持（_processed等の接尾辞なし）
 - 進捗フロー、出力先フォルダ選択（対応ブラウザのみ）
